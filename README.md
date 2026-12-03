@@ -27,9 +27,15 @@ python -m examples.async_probe_demo
 
 ## Swagger UI screenshots
 
-The overview shows all six API operations in Swagger UI.
+The Hands-on 2 Swagger overview includes the summary and probe operations.
 
-![NetPulse Swagger UI showing the six API operations](docs/screenshots/swagger-ui.png)
+![NetPulse Swagger UI showing the summary and probe operations](docs/screenshots/swagger-hands-on-2.png)
+
+The summary, alert and probe responses from the two-device walkthrough are captured here:
+
+![Live device summary response](docs/screenshots/device-summary.png)
+![Live alert list response](docs/screenshots/device-alerts.png)
+![Live simulated probe response](docs/screenshots/device-probe.png)
 
 All GET, POST, and PATCH operations are expanded below, showing their request details and documented responses.
 

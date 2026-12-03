@@ -15,18 +15,33 @@ Concurrent elapsed: 0.202 seconds
 
 Both demo runs returned simulated reachable results for `RTR-101`, `SW-102`, and `SRV-103`.
 
-## API walkthrough
+## API walkthrough results
 
-The Swagger walkthrough uses two in-memory devices (`RTR-101` router and `SW-102` switch). Expected results are:
+Ran against the live Uvicorn server using `RTR-101` (router) and `SW-102` (switch):
 
-- Initial summary: 2 total, 2 online, 0 offline, types `router` and `switch`.
-- After taking `RTR-101` offline: 1 online and 1 offline.
-- Repeating the offline update leaves exactly one alert.
-- The probe returns `reachable: true` and `simulated: true` without changing status or alerts.
-- Duplicate device registration returns 409; an unknown device returns 404; invalid request data returns 422.
+| Request | Result |
+| --- | --- |
+| Create each device | `201` for both |
+| Initial `GET /devices/summary` | `total_devices=2`, `online_count=2`, `offline_count=0`, types `router`, `switch` |
+| `PATCH /devices/RTR-101/status` to offline | `200`, status `offline` |
+| Repeat the same offline PATCH | `200`; alert list still contains exactly one alert |
+| `GET /devices/RTR-101/probe` | `200`, `reachable=true`, `simulated=true` |
+| Read device after probe | Still `offline` |
+| Duplicate `RTR-101` registration | `409` |
+| `GET /devices/UNKNOWN` | `404` |
+
+The live summary, alert and probe response screenshots are below. The overview screenshot shows the new summary and probe operations in Swagger UI.
+
+![Swagger UI with the Hands-on 2 summary and probe endpoints](screenshots/swagger-hands-on-2.png)
+
+![Live device summary response](screenshots/device-summary.png)
+
+![Live alert list response showing one alert](screenshots/device-alerts.png)
+
+![Live simulated probe response](screenshots/device-probe.png)
 
 The application stores devices and alerts in process memory, so restarting Uvicorn resets the walkthrough state.
 
 ## Screenshots
 
-The repository's existing `swagger-ui.png` and `swagger-expanded.png` depict the original Hands-on 1 endpoints. Capture refreshed `/docs` and response screenshots after opening the app in a browser to show the new summary and probe operations and the two-device walkthrough.
+The original `swagger-ui.png` and `swagger-expanded.png` are retained as Hands-on 1 evidence. The new Hands-on 2 screenshots above were captured from the running app and live response routes.
