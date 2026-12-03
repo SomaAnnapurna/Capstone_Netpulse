@@ -1,0 +1,16 @@
+# Python environments and bytecode
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Test and coverage artifacts
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local secrets and operating-system files
+.env
+.env.*
+!.env.example
+.DS_Store
