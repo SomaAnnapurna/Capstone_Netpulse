@@ -1,6 +1,6 @@
 # Netpulse Device API
 
-A small FastAPI modular monolith with route, service, repository, and event layers. Device and alert data is stored in memory and resets when the application restarts.
+A small FastAPI modular monolith with route, service, repository, and event layers. The current app stores devices and alerts in a local SQLite database; the earlier Day 2 in-memory repository remains available for isolated service tests.
 
 ## Start
 
@@ -17,7 +17,15 @@ The API is available at `http://127.0.0.1:8000`; interactive documentation is at
 - `GET /devices/summary` reports device totals, online/offline counts, and sorted unique device types.
 - `GET /devices/{device_id}/probe` runs a deterministic asynchronous simulation. It does not contact a router, update device status, or create alerts.
 - Duplicate device IDs return `409`; missing devices return `404`; invalid request data continues to return `422`.
-- The service depends on the `DeviceRepository` protocol, implemented by the in-memory repository.
+- The service depends on the `DeviceRepository` protocol; both in-memory and SQLite repositories implement it.
+
+## Day 3: SQLite persistence and Python runtime
+
+The app now stores devices and alerts in `netpulse.db`, which is created in the project root on startup and ignored by Git. Request-scoped SQLAlchemy sessions commit once on success and roll back on failure; status changes and their offline alerts share one transaction. Tests use temporary SQLite databases, and `python -m examples.sqlite_crud_demo` demonstrates Create, Read, Update and Delete without touching the app database.
+
+Uvicorn is the ASGI server that runs the FastAPI ASGI application. ASGI supports async routes such as the simulated probe, while WSGI is the older synchronous server/application interface. The probe route awaits its simulated delay but performs its small synchronous SQLAlchemy existence lookup on the event loop; a production async service should move database access to a synchronous route/thread pool or use an async database driver.
+
+Day 3 run results and screenshots are collected in [Day 3 evidence](docs/day3-evidence.md).
 
 Run the sequential-versus-concurrent I/O wait demonstration from the project root:
 
@@ -56,14 +64,14 @@ FastAPI builds `/openapi.json` from the registered route definitions, request an
 
 ## Swagger walkthrough
 
-Start with a fresh server process so its in-memory collections are empty. In `/docs`:
+In `/docs`:
 
 1. Use `POST /devices` with the example body (`RTR-101`, `Branch Router`, `router`, `192.168.10.1`, `online`). Expect `201`.
 2. Use `PATCH /devices/RTR-101/status` with `{"status":"offline"}`. Expect `200` and an offline device response.
 3. Repeat the same PATCH, then call `GET /alerts`. It should still contain exactly one alert for `RTR-101`.
 4. Try registering `RTR-101` again. Expect `409`. A missing device on GET or PATCH returns `404`.
 
-The in-memory device and alert collections clear when the server process restarts. Run the service tests with `python -m pytest -q`.
+The Day 2 in-memory behavior reset on restart. Day 3 replaces the app's active storage with SQLite, so records remain after Uvicorn restarts. Run the tests with `python -m pytest -q`.
 
 The Day 2 walkthrough, API results, async demo output, and test evidence are collected in [Day 2 evidence](docs/day2-evidence.md).
 

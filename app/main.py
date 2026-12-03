@@ -11,6 +11,13 @@ app = FastAPI(title="Netpulse Device API", version="0.1.0")
 app.include_router(devices_router)
 
 
+@app.on_event("startup")
+def create_database_tables() -> None:
+    from app.db.database import create_schema
+
+    create_schema()
+
+
 @app.exception_handler(DeviceAlreadyExistsError)
 async def device_already_exists_handler(
     request: Request, exc: DeviceAlreadyExistsError

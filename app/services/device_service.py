@@ -9,7 +9,6 @@ from app.models import (
     StatusUpdate,
 )
 from app.repositories.contracts import DeviceRepository
-from app.repositories.device_repository import InMemoryDeviceRepository
 
 
 class DeviceAlreadyExistsError(Exception):
@@ -71,5 +70,3 @@ class DeviceService:
         return self._repository.list_alerts()
 
 
-device_repository = InMemoryDeviceRepository()
-device_service = DeviceService(device_repository)

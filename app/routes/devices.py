@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Depends, status
 
+from app.dependencies import get_device_service
 from app.models import (
     AlertResponse,
     DeviceCreate,
@@ -11,7 +12,7 @@ from app.models import (
     StatusUpdate,
 )
 from app.services.probe import simulate_device_probe
-from app.services.device_service import device_service
+from app.services.device_service import DeviceService
 
 router = APIRouter()
 
@@ -23,17 +24,24 @@ router = APIRouter()
     responses={409: {"description": "A device with this ID already exists."}},
     tags=["devices"],
 )
-def create_device(payload: DeviceCreate) -> DeviceResponse:
+def create_device(
+    payload: DeviceCreate,
+    device_service: DeviceService = Depends(get_device_service, scope="function"),
+) -> DeviceResponse:
     return device_service.register(payload)
 
 
 @router.get("/devices", response_model=list[DeviceResponse], tags=["devices"])
-def list_devices() -> list[DeviceResponse]:
+def list_devices(
+    device_service: DeviceService = Depends(get_device_service, scope="function"),
+) -> list[DeviceResponse]:
     return device_service.list()
 
 
 @router.get("/devices/summary", response_model=DeviceSummary, tags=["devices"])
-def get_device_summary() -> DeviceSummary:
+def get_device_summary(
+    device_service: DeviceService = Depends(get_device_service, scope="function"),
+) -> DeviceSummary:
     return device_service.get_device_summary()
 
 
@@ -42,7 +50,10 @@ def get_device_summary() -> DeviceSummary:
     response_model=ProbeResponse,
     tags=["devices"],
 )
-async def probe_device(device_id: str) -> dict[str, str | bool]:
+async def probe_device(
+    device_id: str,
+    device_service: DeviceService = Depends(get_device_service, scope="function"),
+) -> dict[str, str | bool]:
     device_service.get(device_id)
     return await simulate_device_probe(device_id)
 
@@ -53,7 +64,10 @@ async def probe_device(device_id: str) -> dict[str, str | bool]:
     responses={404: {"description": "Device not found."}},
     tags=["devices"],
 )
-def get_device(device_id: str) -> DeviceResponse:
+def get_device(
+    device_id: str,
+    device_service: DeviceService = Depends(get_device_service, scope="function"),
+) -> DeviceResponse:
     return device_service.get(device_id)
 
 
@@ -63,10 +77,16 @@ def get_device(device_id: str) -> DeviceResponse:
     responses={404: {"description": "Device not found."}},
     tags=["devices"],
 )
-def update_device_status(device_id: str, payload: StatusUpdate) -> DeviceResponse:
+def update_device_status(
+    device_id: str,
+    payload: StatusUpdate,
+    device_service: DeviceService = Depends(get_device_service, scope="function"),
+) -> DeviceResponse:
     return device_service.update_status(device_id, payload)
 
 
 @router.get("/alerts", response_model=list[AlertResponse], tags=["alerts"])
-def list_alerts() -> list[AlertResponse]:
+def list_alerts(
+    device_service: DeviceService = Depends(get_device_service, scope="function"),
+) -> list[AlertResponse]:
     return device_service.list_alerts()
