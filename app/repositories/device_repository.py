@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 from app.models import AlertResponse, DeviceCreate, DeviceResponse, StatusUpdate
+from app.repositories.contracts import DeviceRepository
 
 
-class InMemoryDeviceRepository:
+class InMemoryDeviceRepository(DeviceRepository):
     """Own process-local device and alert collections, reset on restart."""
 
     def __init__(self) -> None:

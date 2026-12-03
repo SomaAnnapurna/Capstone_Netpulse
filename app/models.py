@@ -44,6 +44,19 @@ class DeviceResponse(BaseModel):
     status: DeviceStatus = "online"
 
 
+class DeviceSummary(BaseModel):
+    total_devices: int
+    online_count: int
+    offline_count: int
+    device_types: list[DeviceType]
+
+
+class ProbeResponse(BaseModel):
+    device_id: str
+    reachable: bool
+    simulated: bool
+
+
 class StatusUpdate(BaseModel):
     model_config = ConfigDict(json_schema_extra={"example": {"status": "offline"}})
 

@@ -12,6 +12,19 @@ uvicorn app.main:app --reload
 
 The API is available at `http://127.0.0.1:8000`; interactive documentation is at `/docs` and its OpenAPI schema is at `/openapi.json`.
 
+## Day 2 additions
+
+- `GET /devices/summary` reports device totals, online/offline counts, and sorted unique device types.
+- `GET /devices/{device_id}/probe` runs a deterministic asynchronous simulation. It does not contact a router, update device status, or create alerts.
+- Duplicate device IDs return `409`; missing devices return `404`; invalid request data continues to return `422`.
+- The service depends on the `DeviceRepository` protocol, implemented by the in-memory repository.
+
+Run the sequential-versus-concurrent I/O wait demonstration from the project root:
+
+```bash
+python -m examples.async_probe_demo
+```
+
 ## Swagger UI screenshots
 
 The overview shows all six API operations in Swagger UI.
@@ -28,7 +41,9 @@ FastAPI builds `/openapi.json` from the registered route definitions, request an
 
 - `POST /devices` registers a device (`201`, or `409` for a duplicate ID).
 - `GET /devices` lists devices.
+- `GET /devices/summary` returns fleet counts and unique device types.
 - `GET /devices/{device_id}` returns one device (`404` if missing).
+- `GET /devices/{device_id}/probe` returns a simulated reachability result (`404` if missing).
 - `PATCH /devices/{device_id}/status` updates status (`404` if missing).
 - `GET /alerts` lists recorded offline alerts.
 - `GET /health` returns `{"status":"ok"}`.
@@ -44,11 +59,14 @@ Start with a fresh server process so its in-memory collections are empty. In `/d
 
 The in-memory device and alert collections clear when the server process restarts. Run the service tests with `python -m pytest -q`.
 
+The Day 2 walkthrough, API results, async demo output, and test evidence are collected in [Day 2 evidence](docs/day2-evidence.md).
+
 ## Layers
 
 - Routes handle HTTP requests, response models, and HTTP error translation.
 - The service enforces device registration and status-transition rules.
 - The repository owns in-memory device and alert collections. It can later be replaced with a database-backed repository without moving business rules into routes.
 - The event function records an alert when an existing device transitions from online to offline.
+- The repository protocol keeps the service independent of its in-memory storage implementation.
 
 These layers are modules in one deployable application (a modular monolith). Routes, service rules, repository storage, and event handling remain separated in code, while the API runs as one FastAPI process. A future database-backed repository can implement the same methods without moving business rules into the routes or service.
