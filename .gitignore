@@ -5,8 +5,8 @@ __pycache__/
 *.py[cod]
 *.tsbuildinfo
 node_modules/
-frontend/dist/
-frontend/.vite/
+**/frontend/dist/
+**/frontend/.vite/
 
 # Test and coverage artifacts
 .pytest_cache/
