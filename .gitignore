@@ -3,6 +3,9 @@ venv/
 .venv/
 __pycache__/
 *.py[cod]
+node_modules/
+frontend/dist/
+frontend/.vite/
 
 # Test and coverage artifacts
 .pytest_cache/

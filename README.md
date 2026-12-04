@@ -45,6 +45,8 @@ Run `python scripts/seed_devices.py` to add the 15 stable Day 5 sample devices. 
 
 Day 5 backend verification and screenshots are in [Day 5 evidence](docs/day5-evidence.md).
 
+The `frontend/` Vite app fetches `/devices` through its development proxy and shows inventory counts and a device table. From the project root, run the API in one terminal; in another, run `cd frontend`, `npm install`, `npm run build`, and `npm run dev`.
+
 Run the sequential-versus-concurrent I/O wait demonstration from the project root:
 
 ```bash
@@ -97,7 +99,7 @@ The Day 2 walkthrough, API results, async demo output, and test evidence are col
 
 - Routes handle HTTP requests, response models, and HTTP error translation.
 - The service enforces device registration and status-transition rules.
-- The repository owns in-memory device and alert collections. It can later be replaced with a database-backed repository without moving business rules into routes.
+- The SQLAlchemy repository owns persistent device and alert records; the in-memory repository remains useful for isolated service tests.
 - The event function records an alert when an existing device transitions from online to offline.
 - The repository protocol keeps the service independent of its in-memory storage implementation.
 
