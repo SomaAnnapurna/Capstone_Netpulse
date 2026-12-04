@@ -1,0 +1,19 @@
+{% extends 'devices/base.html' %}
+{% block title %}Overview{% endblock %}
+{% block breadcrumb %}Overview{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div><p class="eyebrow">NETWORK OVERVIEW</p><h1>Device monitoring</h1><p class="subtitle">A live view of your network inventory.</p></div>
+  <div class="heading-actions"><a class="button secondary-button" href="{% url 'devices:device_list' %}">View inventory</a><a class="button primary-button" href="{{ admin_add_url }}">＋ Add device</a></div>
+</section>
+<section class="summary-grid" aria-label="Device summary">
+  <article class="summary-card"><span class="summary-icon blue">▤</span><p>Total devices</p><strong>{{ total_devices }}</strong><small>All registered devices</small></article>
+  <article class="summary-card"><span class="summary-icon green">⌁</span><p>Online</p><strong>{{ online_count }}</strong><small>Devices currently online</small></article>
+  <article class="summary-card"><span class="summary-icon red">⌁</span><p>Offline</p><strong>{{ offline_count }}</strong><small>Devices requiring attention</small></article>
+  <article class="summary-card"><span class="summary-icon violet">⌖</span><p>Locations</p><strong>{{ location_count }}</strong><small>Distinct network sites</small></article>
+</section>
+<section class="welcome-panel">
+  <div><p class="eyebrow">INVENTORY MANAGEMENT</p><h2>One place for your network devices</h2><p>Review device health, search the inventory, and manage records in Django Admin.</p></div>
+  <a class="text-link" href="{% url 'devices:device_list' %}">Explore device inventory <span>→</span></a>
+</section>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}NetPulse{% endblock %} · Django</title>
+  <link rel="stylesheet" href="{% static 'devices/site.css' %}">
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="{% url 'devices:dashboard' %}"><span class="brand-mark">N</span><span>netpulse</span></a>
+    <p class="nav-label">MONITORING</p>
+    <a class="nav-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'devices:dashboard' %}">◫ &nbsp; Overview</a>
+    <a class="nav-item {% if request.resolver_match.url_name == 'device_list' %}active{% endif %}" href="{% url 'devices:device_list' %}">▦ &nbsp; Device inventory</a>
+    <div class="sidebar-footer"><span class="status-dot"></span> Django · SQLite <strong>Local</strong></div>
+  </aside>
+  <main class="main-content">
+    <header class="topbar"><div class="breadcrumb">NetPulse <span>/</span> {% block breadcrumb %}Overview{% endblock %}</div><a class="admin-link" href="{% url 'admin:index' %}">Django Admin ↗</a></header>
+    <div class="page-content">{% block content %}{% endblock %}</div>
+    <footer class="page-footer">NetPulse Network Monitoring <span>•</span> Django ORM · SQLite</footer>
+  </main>
+</body>
+</html>

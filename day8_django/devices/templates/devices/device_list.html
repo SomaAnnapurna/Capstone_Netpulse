@@ -1,0 +1,24 @@
+{% extends 'devices/base.html' %}
+{% block title %}Device inventory{% endblock %}
+{% block breadcrumb %}Device inventory{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div><p class="eyebrow">NETWORK ASSETS</p><h1>Device inventory</h1><p class="subtitle">Search and filter registered devices.</p></div>
+  <a class="button primary-button" href="{{ admin_add_url }}">＋ Add device</a>
+</section>
+<section class="inventory-panel" aria-labelledby="inventory-title">
+  <div class="panel-heading"><div><h2 id="inventory-title">All devices</h2><p>Device status and network details</p></div><span class="record-count">{{ devices|length }} records</span></div>
+  <form class="filter-bar" method="get" action="{% url 'devices:device_list' %}" aria-label="Search and filter devices">
+    <label class="search-field" for="device-search"><span aria-hidden="true">⌕</span><input id="device-search" name="search" type="search" value="{{ search }}" placeholder="Search name, ID, IP, or location"></label>
+    <label class="filter-select-label" for="status-filter"><span>Status</span><select id="status-filter" name="status"><option value="">All statuses</option>{% for value,label in statuses %}<option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label class="filter-select-label" for="type-filter"><span>Device type</span><select id="type-filter" name="device_type"><option value="">All types</option>{% for value,label in device_types %}<option value="{{ value }}" {% if type_filter == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <button class="button primary-button" type="submit">Apply filters</button>
+    {% if search or status_filter or type_filter %}<a class="clear-filters" href="{% url 'devices:device_list' %}">Clear filters</a>{% endif %}
+  </form>
+  {% if devices %}
+  <div class="table-wrap"><table><thead><tr><th>Device ID</th><th>Name</th><th>Type</th><th>IP address</th><th>Status</th><th>Location</th><th>Added</th></tr></thead>
+    <tbody>{% for device in devices %}<tr><td class="device-id">{{ device.device_id }}</td><td class="device-name">{{ device.device_name }}</td><td><span class="type-label">{{ device.get_device_type_display }}</span></td><td class="ip-address">{{ device.ip_address }}</td><td><span class="status-pill {{ device.status }}"><i></i>{{ device.get_status_display }}</span></td><td>{{ device.location }}</td><td>{{ device.created_at|date:'M j, Y' }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<div class="empty-state"><span>▤</span><strong>{% if search or status_filter or type_filter %}No devices match these filters{% else %}No devices registered yet{% endif %}</strong><p>{% if search or status_filter or type_filter %}Try a different search or clear your filters.{% else %}Add a device in Django Admin to populate the inventory.{% endif %}</p>{% if search or status_filter or type_filter %}<a class="clear-filters" href="{% url 'devices:device_list' %}">Clear filters</a>{% endif %}</div>{% endif %}
+</section>
+{% endblock %}
