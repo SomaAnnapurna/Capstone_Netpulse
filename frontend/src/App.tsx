@@ -1,73 +1,101 @@
 import { useEffect, useMemo, useState } from "react";
-
-type DeviceStatus = "online" | "offline";
-type DeviceType = "router" | "switch" | "server";
-
-interface Device {
-  device_id: string;
-  name: string;
-  device_type: DeviceType;
-  ip_address: string;
-  status: DeviceStatus;
-}
+import DeviceDialog from "./DeviceDialog";
+import { getDevices, registerDevice, type Device, type DeviceCreate, type DeviceQuery, type DeviceStatus, type DeviceType } from "./api";
 
 function App() {
+  const [inventory, setInventory] = useState<Device[]>([]);
   const [devices, setDevices] = useState<Device[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [inventoryLoading, setInventoryLoading] = useState(true);
+  const [devicesLoading, setDevicesLoading] = useState(true);
+  const [inventoryError, setInventoryError] = useState<string | null>(null);
+  const [devicesError, setDevicesError] = useState<string | null>(null);
+  const [filters, setFilters] = useState<DeviceQuery>({ search: "", status: "", device_type: "" });
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
-
-    async function loadDevices() {
-      try {
-        const response = await fetch("/devices", { signal: controller.signal });
-        if (!response.ok) {
-          throw new Error(`Device API returned HTTP ${response.status}`);
-        }
-        const data: unknown = await response.json();
-        if (!Array.isArray(data)) {
-          throw new Error("Device API returned an unexpected response.");
-        }
-        setDevices(data as Device[]);
-      } catch (cause) {
+    setInventoryLoading(true);
+    setInventoryError(null);
+    getDevices({}, controller.signal)
+      .then(setInventory)
+      .catch((cause: unknown) => {
         if (cause instanceof DOMException && cause.name === "AbortError") return;
-        setError(cause instanceof Error ? cause.message : "Unable to load devices.");
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
-      }
-    }
-
-    void loadDevices();
+        setInventoryError(cause instanceof Error ? cause.message : "Unable to load device counts.");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setInventoryLoading(false);
+      });
     return () => controller.abort();
-  }, []);
+  }, [refreshKey]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setDevicesLoading(true);
+    setDevicesError(null);
+    getDevices(filters, controller.signal)
+      .then(setDevices)
+      .catch((cause: unknown) => {
+        if (cause instanceof DOMException && cause.name === "AbortError") return;
+        setDevicesError(cause instanceof Error ? cause.message : "Unable to load devices.");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setDevicesLoading(false);
+      });
+    return () => controller.abort();
+  }, [filters, refreshKey]);
 
   const onlineCount = useMemo(
-    () => devices.filter((device) => device.status === "online").length,
-    [devices],
+    () => inventory.filter((device) => device.status === "online").length,
+    [inventory],
   );
-  const offlineCount = devices.length - onlineCount;
+  const offlineCount = inventory.length - onlineCount;
+  const hasFilters = Boolean(filters.search?.trim() || filters.status || filters.device_type);
+  const hasError = Boolean(inventoryError || devicesError);
+
+  function updateFilter<Key extends keyof DeviceQuery>(key: Key, value: DeviceQuery[Key]) {
+    setSuccessMessage(null);
+    setFilters((current) => ({ ...current, [key]: value }));
+  }
+
+  async function handleRegister(payload: DeviceCreate) {
+    setSaving(true);
+    setFormError(null);
+    try {
+      const created = await registerDevice(payload);
+      setDialogOpen(false);
+      setSuccessMessage(`${created.name} was added to the device inventory.`);
+      setRefreshKey((current) => current + 1);
+    } catch (cause) {
+      setFormError(cause instanceof Error ? cause.message : "Unable to add the device.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function openDialog() {
+    setSuccessMessage(null);
+    setFormError(null);
+    setDialogOpen(true);
+  }
 
   return (
     <div className="app-shell">
       <aside className="sidebar" aria-label="Main navigation">
         <a className="brand" href="#top" aria-label="NetPulse home">
-          <span className="brand-mark" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </span>
+          <span className="brand-mark" aria-hidden="true"><span /><span /><span /></span>
           <span>netpulse</span>
         </a>
         <p className="nav-label">MONITORING</p>
         <a className="nav-item active" href="#inventory" aria-current="page">
-          <span className="nav-icon" aria-hidden="true">▦</span>
-          Device inventory
+          <span className="nav-icon" aria-hidden="true">▦</span>Device inventory
         </a>
         <div className="sidebar-footer">
-          <span className="connection-dot" aria-hidden="true" />
-          <span>API connection</span>
-          <strong>{error ? "Issue" : "Live"}</strong>
+          <span className={`connection-dot${hasError ? " disconnected" : ""}`} aria-hidden="true" />
+          <span>API connection</span><strong>{hasError ? "Issue" : "Live"}</strong>
         </div>
       </aside>
 
@@ -75,8 +103,7 @@ function App() {
         <header className="topbar">
           <div className="breadcrumb">NetPulse <span>/</span> Monitoring</div>
           <div className="profile" aria-label="Administrator profile">
-            <span className="profile-avatar" aria-hidden="true">A</span>
-            <span>Administrator</span>
+            <span className="profile-avatar" aria-hidden="true">A</span><span>Administrator</span>
           </div>
         </header>
 
@@ -87,23 +114,31 @@ function App() {
               <h1>Device inventory</h1>
               <p className="subtitle">Monitor and review devices across your network.</p>
             </div>
-            <div className="updated-badge">
-              <span className={`connection-dot${error ? " disconnected" : ""}`} aria-hidden="true" />
-              {error ? "API connection issue" : "Live inventory"}
+            <div className="heading-actions">
+              <div className="updated-badge">
+                <span className={`connection-dot${hasError ? " disconnected" : ""}`} aria-hidden="true" />
+                {hasError ? "API connection issue" : "Live inventory"}
+              </div>
+              <button className="button primary-button add-device-button" type="button" onClick={openDialog}>
+                <span aria-hidden="true">＋</span> Add device
+              </button>
             </div>
           </div>
 
-          {error && (
+          {successMessage && (
+            <div className="success-banner" role="status"><span aria-hidden="true">✓</span>{successMessage}</div>
+          )}
+          {(inventoryError || devicesError) && (
             <div className="state-message error-message" role="alert">
               <strong>Couldn’t load the device inventory.</strong>
-              <span>{error}</span>
+              <span>{inventoryError || devicesError}</span>
             </div>
           )}
 
           <section className="summary-grid" aria-label="Device summary">
-            <SummaryCard label="Total devices" value={loading || error ? "—" : devices.length} tone="blue" icon="▤" />
-            <SummaryCard label="Online devices" value={loading || error ? "—" : onlineCount} tone="green" icon="⌁" />
-            <SummaryCard label="Offline devices" value={loading || error ? "—" : offlineCount} tone="red" icon="⌁" />
+            <SummaryCard label="Total devices" value={inventoryLoading || inventoryError ? "—" : inventory.length} tone="blue" icon="▤" />
+            <SummaryCard label="Online devices" value={inventoryLoading || inventoryError ? "—" : onlineCount} tone="green" icon="⌁" />
+            <SummaryCard label="Offline devices" value={inventoryLoading || inventoryError ? "—" : offlineCount} tone="red" icon="⌁" />
           </section>
 
           <section className="inventory-panel" aria-labelledby="inventory-title">
@@ -112,44 +147,77 @@ function App() {
                 <h2 id="inventory-title">All devices</h2>
                 <p>Current device status and network details</p>
               </div>
-              {!loading && !error && <span className="record-count">{devices.length} records</span>}
+              {!devicesLoading && !devicesError && <span className="record-count">{devices.length} records</span>}
             </div>
 
-            {loading ? (
+            <div className="filter-bar" aria-label="Device search and filters">
+              <label className="search-field" htmlFor="device-search">
+                <span aria-hidden="true">⌕</span>
+                <input
+                  id="device-search"
+                  type="search"
+                  value={filters.search || ""}
+                  onChange={(event) => updateFilter("search", event.target.value)}
+                  placeholder="Search by device, name, or IP"
+                />
+              </label>
+              <label className="filter-select-label" htmlFor="status-filter">
+                <span>Status</span>
+                <select
+                  id="status-filter"
+                  value={filters.status || ""}
+                  onChange={(event) => updateFilter("status", event.target.value as DeviceStatus | "")}
+                >
+                  <option value="">All statuses</option>
+                  <option value="online">Online</option>
+                  <option value="offline">Offline</option>
+                </select>
+              </label>
+              <label className="filter-select-label" htmlFor="type-filter">
+                <span>Device type</span>
+                <select
+                  id="type-filter"
+                  value={filters.device_type || ""}
+                  onChange={(event) => updateFilter("device_type", event.target.value as DeviceType | "")}
+                >
+                  <option value="">All types</option>
+                  <option value="router">Router</option>
+                  <option value="switch">Switch</option>
+                  <option value="server">Server</option>
+                </select>
+              </label>
+              {hasFilters && (
+                <button className="clear-filters" type="button" onClick={() => setFilters({ search: "", status: "", device_type: "" })}>
+                  Clear filters
+                </button>
+              )}
+            </div>
+
+            {devicesLoading ? (
               <div className="state-message" role="status">Loading device inventory…</div>
-            ) : error ? null : devices.length === 0 ? (
+            ) : devicesError ? null : devices.length === 0 ? (
               <div className="state-message empty-message" role="status">
                 <span className="empty-icon" aria-hidden="true">▤</span>
-                <strong>No devices registered yet</strong>
-                <span>Devices will appear here when they are added to NetPulse.</span>
+                <strong>{hasFilters ? "No devices match these filters" : "No devices registered yet"}</strong>
+                <span>{hasFilters ? "Try a different search or clear the filters." : "Devices will appear here when they are added to NetPulse."}</span>
+                {hasFilters && <button className="clear-filters" type="button" onClick={() => setFilters({ search: "", status: "", device_type: "" })}>Clear filters</button>}
               </div>
             ) : (
               <div className="table-wrap">
                 <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">Device ID</th>
-                      <th scope="col">Name</th>
-                      <th scope="col">Type</th>
-                      <th scope="col">IP address</th>
-                      <th scope="col">Status</th>
+                  <thead><tr>
+                    <th scope="col">Device ID</th><th scope="col">Name</th><th scope="col">Type</th>
+                    <th scope="col">IP address</th><th scope="col">Status</th>
+                  </tr></thead>
+                  <tbody>{devices.map((device) => (
+                    <tr key={device.device_id}>
+                      <td className="device-id">{device.device_id}</td>
+                      <td className="device-name">{device.name}</td>
+                      <td><span className="type-label">{device.device_type}</span></td>
+                      <td className="ip-address">{device.ip_address}</td>
+                      <td><span className={`status-pill ${device.status}`}><span aria-hidden="true" />{device.status}</span></td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {devices.map((device) => (
-                      <tr key={device.device_id}>
-                        <td className="device-id">{device.device_id}</td>
-                        <td className="device-name">{device.name}</td>
-                        <td><span className="type-label">{device.device_type}</span></td>
-                        <td className="ip-address">{device.ip_address}</td>
-                        <td>
-                          <span className={`status-pill ${device.status}`}>
-                            <span aria-hidden="true" />{device.status}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
+                  ))}</tbody>
                 </table>
               </div>
             )}
@@ -157,26 +225,26 @@ function App() {
           <footer className="page-footer">NetPulse Network Monitoring <span>•</span> Inventory syncs from the API</footer>
         </section>
       </main>
+
+      {dialogOpen && (
+        <DeviceDialog
+          saving={saving}
+          error={formError}
+          onClose={() => setDialogOpen(false)}
+          onSubmit={handleRegister}
+        />
+      )}
     </div>
   );
 }
 
-interface SummaryCardProps {
-  label: string;
-  value: number | string;
-  tone: "blue" | "green" | "red";
-  icon: string;
-}
+interface SummaryCardProps { label: string; value: number | string; tone: "blue" | "green" | "red"; icon: string; }
 
 function SummaryCard({ label, value, tone, icon }: SummaryCardProps) {
-  return (
-    <article className="summary-card">
-      <div className={`summary-icon ${tone}`} aria-hidden="true">{icon}</div>
-      <p>{label}</p>
-      <strong>{value}</strong>
-      <span className="card-footnote">From connected inventory</span>
-    </article>
-  );
+  return <article className="summary-card">
+    <div className={`summary-icon ${tone}`} aria-hidden="true">{icon}</div>
+    <p>{label}</p><strong>{value}</strong><span className="card-footnote">Full inventory</span>
+  </article>;
 }
 
 export default App;

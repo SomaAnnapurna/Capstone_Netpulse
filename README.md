@@ -47,6 +47,10 @@ Day 5 backend verification and screenshots are in [Day 5 evidence](docs/day5-evi
 
 The `frontend/` Vite app fetches `/devices` through its development proxy and shows inventory counts and a device table. From the project root, run the API in one terminal; in another, run `cd frontend`, `npm install`, `npm run build`, and `npm run dev`.
 
+## Day 6: React device management
+
+The dashboard now registers devices through the existing `POST /devices` endpoint and searches/filters through `GET /devices` query parameters. Total, online, and offline summary cards continue to reflect the full inventory while the table shows matching results. See [Day 6 evidence and screenshots](docs/day6-evidence.md).
+
 Run the sequential-versus-concurrent I/O wait demonstration from the project root:
 
 ```bash
