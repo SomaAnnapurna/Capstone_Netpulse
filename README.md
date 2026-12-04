@@ -37,6 +37,14 @@ The existing probe remains async, while its SQLAlchemy lookup is synchronous and
 
 Day 4 request traces, test results, and screenshots are in [Day 4 evidence](docs/day4-evidence.md).
 
+## Day 5: device list and dashboard data
+
+`GET /devices` supports `status`, `device_type`, `search`, `limit` (1–100), and `offset` (0 or greater). Results sort by device ID before pagination. With no pagination parameters it returns all matches; an offset without a limit uses `DEFAULT_PAGE_SIZE`.
+
+Run `python scripts/seed_devices.py` to add the 15 stable Day 5 sample devices. The script skips matching names, IP addresses, or its deterministic demo IDs and never updates or deletes existing records. It reports inserted and skipped counts.
+
+Day 5 backend verification and screenshots are in [Day 5 evidence](docs/day5-evidence.md).
+
 Run the sequential-versus-concurrent I/O wait demonstration from the project root:
 
 ```bash

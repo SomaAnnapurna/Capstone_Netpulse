@@ -204,6 +204,42 @@ def test_unexpected_error_is_safe_and_retains_request_id(
     assert completion["status_code"] == 500
 
 
+def test_device_list_filters_sorting_and_pagination(client: TestClient) -> None:
+    assert create_router(client, "TRACE-103").status_code == 201
+    assert create_router(client, "TRACE-101").status_code == 201
+    switch = client.post(
+        "/devices",
+        json={
+            "device_id": "TRACE-102",
+            "name": "Cisco Floor Switch",
+            "device_type": "switch",
+            "ip_address": "192.168.41.2",
+            "status": "offline",
+        },
+    )
+    assert switch.status_code == 201
+
+    all_devices = client.get("/devices")
+    assert [row["device_id"] for row in all_devices.json()] == [
+        "TRACE-101", "TRACE-102", "TRACE-103"
+    ]
+    assert [row["device_id"] for row in client.get("/devices?status=offline").json()] == [
+        "TRACE-102"
+    ]
+    assert [row["device_id"] for row in client.get("/devices?device_type=router").json()] == [
+        "TRACE-101", "TRACE-103"
+    ]
+    assert [row["device_id"] for row in client.get("/devices?search=Cisco").json()] == [
+        "TRACE-102"
+    ]
+    assert [row["device_id"] for row in client.get("/devices?limit=1&offset=1").json()] == [
+        "TRACE-102"
+    ]
+    assert len(client.get("/devices?offset=1").json()) == 2
+    for query in ("limit=0", "limit=101", "offset=-1"):
+        assert client.get("/devices?" + query).status_code == 422
+
+
 def test_redaction_masks_exact_sensitive_field_names() -> None:
     rendered = redact_sensitive_fields(
         None,

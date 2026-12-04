@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import structlog
-from fastapi import APIRouter, Depends, status
+from typing import Optional
+
+from fastapi import APIRouter, Depends, Query, status
 
 from app.dependencies import get_device_service
 from app.logging_config import safe_device_id
@@ -9,12 +11,15 @@ from app.models import (
     AlertResponse,
     DeviceCreate,
     DeviceResponse,
+    DeviceStatus,
     DeviceSummary,
+    DeviceType,
     ProbeResponse,
     StatusUpdate,
 )
-from app.services.probe import simulate_device_probe
 from app.services.device_service import DeviceService
+from app.services.probe import simulate_device_probe
+from app.settings import DEFAULT_PAGE_SIZE
 
 router = APIRouter()
 logger = structlog.get_logger(__name__)
@@ -37,9 +42,24 @@ def create_device(
 
 @router.get("/devices", response_model=list[DeviceResponse], tags=["devices"])
 def list_devices(
+    status_filter: Optional[DeviceStatus] = Query(default=None, alias="status"),
+    device_type: Optional[DeviceType] = None,
+    search: Optional[str] = None,
+    limit: Optional[int] = Query(default=None, ge=1, le=100),
+    offset: Optional[int] = Query(default=None, ge=0),
     device_service: DeviceService = Depends(get_device_service, scope="function"),
 ) -> list[DeviceResponse]:
-    return device_service.list()
+    effective_limit = limit
+    effective_offset = offset or 0
+    if effective_limit is None and offset is not None:
+        effective_limit = DEFAULT_PAGE_SIZE
+    return device_service.list(
+        status=status_filter,
+        device_type=device_type,
+        search=search,
+        limit=effective_limit,
+        offset=effective_offset,
+    )
 
 
 @router.get("/devices/summary", response_model=DeviceSummary, tags=["devices"])

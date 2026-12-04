@@ -8,7 +8,9 @@ from app.models import (
     AlertResponse,
     DeviceCreate,
     DeviceResponse,
+    DeviceStatus,
     DeviceSummary,
+    DeviceType,
     StatusUpdate,
 )
 from app.repositories.contracts import DeviceRepository
@@ -35,8 +37,21 @@ class DeviceService:
         logger.info("device_registered", device_id=safe_device_id(device.device_id))
         return device
 
-    def list(self) -> list[DeviceResponse]:
-        return self._repository.list_devices()
+    def list(
+        self,
+        status: DeviceStatus | None = None,
+        device_type: DeviceType | None = None,
+        search: str | None = None,
+        limit: int | None = None,
+        offset: int = 0,
+    ) -> list[DeviceResponse]:
+        return self._repository.list_devices(
+            status=status,
+            device_type=device_type,
+            search=search,
+            limit=limit,
+            offset=offset,
+        )
 
     def get_device_summary(self) -> DeviceSummary:
         devices = self._repository.list_devices()
