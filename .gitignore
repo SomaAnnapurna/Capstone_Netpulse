@@ -3,6 +3,7 @@ venv/
 .venv/
 __pycache__/
 *.py[cod]
+*.tsbuildinfo
 node_modules/
 frontend/dist/
 frontend/.vite/
