@@ -1,6 +1,6 @@
 # NetPulse Hands-on 9 evidence
 
-Day 9 continues the FastAPI + SQLite + React application from Day 7. The independent Day 8 Django project is in the sibling `../day8/` folder and was not modified.
+Day 9 continues the FastAPI + SQLite + React application from Day 7. The independent Day 8 Django project is in the sibling `../netpulse-day-8-django/` folder and was not modified.
 
 The remote branch `feature/day9-auth-secure-coding` was created and pushed before implementation. The Day 9 changes remain uncommitted in the workspace, following the lab instruction not to commit automatically.
 

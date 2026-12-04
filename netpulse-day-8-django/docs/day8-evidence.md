@@ -2,10 +2,10 @@
 
 ## Independent workspace
 
-- Django project and `devices` app are self-contained under `day8/`; the project's `db.sqlite3` is separate from the FastAPI `netpulse.db` and is excluded from Git.
+- Django project and `devices` app are self-contained under `netpulse-day-8-django/`; the project's `db.sqlite3` is separate from the FastAPI `netpulse.db` and is excluded from Git.
 - Model fields: unique 20-character `device_id`, name, router/switch/server type, IP address, online/offline status defaulting online, location, and auto-created timestamp.
 - Django Admin registers Device with ID/name/type/IP/status/location columns, search by ID/name/IP, filters by type/status, and ID ordering. Dashboard and inventory Add Device links reverse to the Admin create route.
-- Admin sign-in is shown below. No superuser was created or password committed; run `python manage.py createsuperuser` interactively in `day8/` using your own credentials to open the authenticated Admin CRUD screens.
+- Admin sign-in is shown below. No superuser was created or password committed; run `python manage.py createsuperuser` interactively in `netpulse-day-8-django/` using your own credentials to open the authenticated Admin CRUD screens.
 
 ## Dashboard, inventory, and ORM
 

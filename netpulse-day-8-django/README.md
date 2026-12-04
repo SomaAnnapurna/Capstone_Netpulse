@@ -4,7 +4,7 @@ An independent Django implementation of the NetPulse device-monitoring scenario.
 
 ## Setup
 
-From this `day8/` directory:
+From this `netpulse-day-8-django/` directory:
 
 ```powershell
 python -m venv .venv

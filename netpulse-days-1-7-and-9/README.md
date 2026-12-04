@@ -4,7 +4,7 @@ A small FastAPI modular monolith with route, service, repository, and event laye
 
 ## Workspace layout
 
-This folder contains the shared NetPulse application for the incremental Days 1–7 and Day 9 labs. Day 8 is an independent Django project in the sibling [`day8/`](../day8/), with its own setup guide at [`day8/README.md`](../day8/README.md). Day-by-day results and evidence are in the separate files under [`docs/`](docs/).
+This folder contains the shared NetPulse application for the incremental Days 1–7 and Day 9 labs. Day 8 is an independent Django project in the sibling [`netpulse-day-8-django/`](../netpulse-day-8-django/), with its own setup guide at [`netpulse-day-8-django/README.md`](../netpulse-day-8-django/README.md). Day-by-day results and evidence are in the separate files under [`docs/`](docs/).
 
 ## Start
 
@@ -57,7 +57,7 @@ The `frontend/` Vite app fetches `/devices` through its development proxy and sh
 
 ## Day 9: authentication and secure coding
 
-Day 9 continues this FastAPI + React workspace. Day 8 is an independent Django app in the sibling `day8/` folder and is not part of this project.
+Day 9 continues this FastAPI + React workspace. Day 8 is an independent Django app in the sibling `netpulse-day-8-django/` folder and is not part of this project.
 
 Copy `.env.example` to `.env`, set a random `JWT_SECRET_KEY` with at least 32 bytes, and choose local `DEMO_ADMIN_PASSWORD` and `DEMO_VIEWER_PASSWORD` values of at least 12 characters. Generate a signing secret locally with `python -c "import secrets; print(secrets.token_urlsafe(48))"`; do not paste passwords or secrets into chat, screenshots, or GitHub. `.env` is ignored by Git.
 
