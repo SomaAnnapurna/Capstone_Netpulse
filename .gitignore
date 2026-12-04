@@ -21,3 +21,5 @@ htmlcov/
 netpulse.db
 netpulse.db-shm
 netpulse.db-wal
+local_backups/
+NetPulse_HandsOn07_Source.zip

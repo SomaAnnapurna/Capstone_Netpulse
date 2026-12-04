@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import DeviceDialog from "./DeviceDialog";
-import { getDevices, registerDevice, type Device, type DeviceCreate, type DeviceQuery, type DeviceStatus, type DeviceType } from "./api";
+import { getDeviceAnalytics, getDevices, registerDevice, type Device, type DeviceAnalytics, type DeviceCreate, type DeviceQuery, type DeviceStatus, type DeviceType } from "./api";
 
 function App() {
   const [inventory, setInventory] = useState<Device[]>([]);
@@ -15,6 +15,25 @@ function App() {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [analytics, setAnalytics] = useState<DeviceAnalytics | null>(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(true);
+  const [analyticsError, setAnalyticsError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setAnalyticsLoading(true);
+    setAnalyticsError(null);
+    getDeviceAnalytics(controller.signal)
+      .then(setAnalytics)
+      .catch((cause: unknown) => {
+        if (cause instanceof DOMException && cause.name === "AbortError") return;
+        setAnalyticsError(cause instanceof Error ? cause.message : "Unable to load device analytics.");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setAnalyticsLoading(false);
+      });
+    return () => controller.abort();
+  }, [refreshKey]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -141,6 +160,11 @@ function App() {
             <SummaryCard label="Offline devices" value={inventoryLoading || inventoryError ? "—" : offlineCount} tone="red" icon="⌁" />
           </section>
 
+          <section className="analytics-grid" aria-label="Device and alert analytics">
+            <DeviceAnalyticsPanel data={analytics} loading={analyticsLoading} error={analyticsError} />
+            <AlertAnalyticsPanel data={analytics} loading={analyticsLoading} error={analyticsError} />
+          </section>
+
           <section className="inventory-panel" aria-labelledby="inventory-title">
             <div className="panel-heading">
               <div>
@@ -245,6 +269,94 @@ function SummaryCard({ label, value, tone, icon }: SummaryCardProps) {
     <div className={`summary-icon ${tone}`} aria-hidden="true">{icon}</div>
     <p>{label}</p><strong>{value}</strong><span className="card-footnote">Full inventory</span>
   </article>;
+}
+
+interface AnalyticsPanelProps {
+  data: DeviceAnalytics | null;
+  loading: boolean;
+  error: string | null;
+}
+
+function DeviceAnalyticsPanel({ data, loading, error }: AnalyticsPanelProps) {
+  return (
+    <section className="analytics-panel" aria-labelledby="device-analytics-title">
+      <div className="analytics-panel-heading">
+        <div><p className="eyebrow">FLEET HEALTH</p><h2 id="device-analytics-title">Device analytics</h2></div>
+        {data && !loading && <span className="record-count">{data.total_devices} devices</span>}
+      </div>
+      {loading ? <div className="analytics-state" role="status">Loading device analytics…</div> : error ? (
+        <div className="analytics-state analytics-error" role="alert">{error}</div>
+      ) : !data || data.devices_by_type.length === 0 ? (
+        <div className="analytics-state">No device analytics available yet.</div>
+      ) : (
+        <div className="device-chart" aria-label="Device status by type">
+          <div className="chart-legend"><span><i className="legend-online" />Online</span><span><i className="legend-offline" />Offline</span></div>
+          {data.devices_by_type.map((row) => {
+            const total = row.total_devices || 1;
+            const onlineWidth = (row.online_devices / total) * 100;
+            const offlineWidth = (row.offline_devices / total) * 100;
+            return (
+              <div className="device-chart-row" key={row.device_type}>
+                <div className="device-chart-label"><span>{row.device_type}</span><strong>{row.total_devices}</strong></div>
+                <div className="stacked-bar" role="img" aria-label={`${row.device_type}: ${row.online_devices} online, ${row.offline_devices} offline`}>
+                  <span className="bar-online" style={{ width: `${onlineWidth}%` }} />
+                  <span className="bar-offline" style={{ width: `${offlineWidth}%` }} />
+                </div>
+                <div className="chart-counts"><span>{row.online_devices} online</span><span>{row.offline_devices} offline</span></div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function AlertAnalyticsPanel({ data, loading, error }: AnalyticsPanelProps) {
+  return (
+    <section className="analytics-panel alert-analytics-panel" aria-labelledby="alert-analytics-title">
+      <div className="analytics-panel-heading">
+        <div><p className="eyebrow">EVENT INSIGHTS</p><h2 id="alert-analytics-title">Alert analytics</h2></div>
+        {data && !loading && <span className="record-count">{data.total_alerts} alerts</span>}
+      </div>
+      {loading ? <div className="analytics-state" role="status">Loading alert analytics…</div> : error ? (
+        <div className="analytics-state analytics-error" role="alert">{error}</div>
+      ) : !data ? <div className="analytics-state">No alert analytics available.</div> : (
+        <>
+          <div className="alert-stat-row">
+            <div className="alert-stat"><span>Total alerts</span><strong>{data.total_alerts}</strong></div>
+            <div className="alert-stat"><span>Repeated alert devices</span><strong>{data.repeated_alert_devices.length}</strong></div>
+          </div>
+          {data.repeated_alert_devices.length > 0 ? (
+            <div className="repeated-alerts">
+              <h3>Repeat alert devices</h3>
+              <div className="repeated-alert-list">
+                {data.repeated_alert_devices.map((row) => (
+                  <div className="repeated-alert-row" key={row.device_id}>
+                    <span><strong>{row.device_name}</strong><small>{row.device_id}</small></span>
+                    <b>{row.alert_count} alerts</b>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : <p className="analytics-empty-note">No devices have repeated alerts.</p>}
+          <div className="latest-alerts">
+            <h3>Latest alerts</h3>
+            {data.latest_alerts.length === 0 ? <p className="analytics-empty-note">No alerts recorded yet.</p> : (
+              <div className="latest-alert-list">
+                {data.latest_alerts.map((alert) => (
+                  <article className="latest-alert-card" key={alert.id}>
+                    <div><strong>{alert.device_name || alert.device_id}</strong><time dateTime={alert.timestamp}>{new Date(alert.timestamp).toLocaleString()}</time></div>
+                    <p>{alert.message}</p>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+        </>
+      )}
+    </section>
+  );
 }
 
 export default App;

@@ -22,6 +22,38 @@ export interface DeviceQuery {
   device_type?: DeviceType | "";
 }
 
+export interface DeviceTypeAnalytics {
+  device_type: DeviceType;
+  total_devices: number;
+  online_devices: number;
+  offline_devices: number;
+}
+
+export interface DeviceAlertCount {
+  device_id: string;
+  device_name: string;
+  alert_count: number;
+}
+
+export interface LatestAlert {
+  id: number;
+  device_id: string;
+  device_name: string | null;
+  message: string;
+  timestamp: string;
+}
+
+export interface DeviceAnalytics {
+  total_devices: number;
+  online_devices: number;
+  offline_devices: number;
+  devices_by_type: DeviceTypeAnalytics[];
+  total_alerts: number;
+  alerts_by_device: DeviceAlertCount[];
+  repeated_alert_devices: DeviceAlertCount[];
+  latest_alerts: LatestAlert[];
+}
+
 async function checkedJson<T>(response: Response): Promise<T> {
   if (!response.ok) {
     let message = `Request failed with HTTP ${response.status}`;
@@ -63,4 +95,8 @@ export async function registerDevice(payload: DeviceCreate): Promise<Device> {
       body: JSON.stringify(payload),
     }),
   );
+}
+
+export async function getDeviceAnalytics(signal?: AbortSignal): Promise<DeviceAnalytics> {
+  return checkedJson<DeviceAnalytics>(await fetch("/analytics/devices", { signal }));
 }

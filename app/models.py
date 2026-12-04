@@ -1,6 +1,6 @@
 import ipaddress
 from datetime import datetime, timezone
-from typing import Literal
+from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -67,3 +67,35 @@ class AlertResponse(BaseModel):
     device_id: str
     message: str
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class DeviceTypeAnalytics(BaseModel):
+    device_type: DeviceType
+    total_devices: int
+    online_devices: int
+    offline_devices: int
+
+
+class DeviceAlertCount(BaseModel):
+    device_id: str
+    device_name: str
+    alert_count: int
+
+
+class LatestAlert(BaseModel):
+    id: int
+    device_id: str
+    device_name: Optional[str]
+    message: str
+    timestamp: datetime
+
+
+class DeviceAnalyticsResponse(BaseModel):
+    total_devices: int
+    online_devices: int
+    offline_devices: int
+    devices_by_type: list[DeviceTypeAnalytics]
+    total_alerts: int
+    alerts_by_device: list[DeviceAlertCount]
+    repeated_alert_devices: list[DeviceAlertCount]
+    latest_alerts: list[LatestAlert]

@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 from starlette.responses import Response
 
 from app.logging_config import configure_logging, safe_device_id
+from app.routes.analytics import router as analytics_router
 from app.routes.devices import router as devices_router
 from app.services.device_service import (
     DeviceAlreadyExistsError,
@@ -26,6 +27,7 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="Netpulse Device API", version="0.1.0", lifespan=lifespan)
 app.include_router(devices_router)
+app.include_router(analytics_router)
 logger = structlog.get_logger("app.request")
 
 
