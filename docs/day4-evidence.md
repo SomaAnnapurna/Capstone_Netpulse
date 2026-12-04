@@ -26,7 +26,7 @@ The handled missing-device request produced one `device_not_found` WARNING and a
 
 ## Screenshots
 
-![Hands-on 4 Swagger route overview](screenshots/day4-swagger.png)
+![Hands-on 4 Swagger route overview](screenshots/day3-swagger.png)
 
 ![Response header and JSON events sharing lab-trace-401](screenshots/day4-request-trace.png)
 

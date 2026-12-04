@@ -16,5 +16,3 @@
 ![React dashboard with 19 devices, summary counts, and newly registered device](screenshots/day6-dashboard.png)
 
 ![GET devices response showing the registered device](screenshots/day6-registration-api.png)
-
-![GET devices response for combined search, status, and device type filters](screenshots/day6-combined-filters.png)
