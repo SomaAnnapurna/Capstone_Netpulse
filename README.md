@@ -27,6 +27,16 @@ Uvicorn is the ASGI server that runs the FastAPI ASGI application. ASGI supports
 
 Day 3 run results and screenshots are collected in [Day 3 evidence](docs/day3-evidence.md).
 
+## Day 4: structured logging and request tracing
+
+Run NetPulse with `python -m uvicorn app.main:app --reload`. Application events are single-line JSON records with fields such as `event`, `level`, `timestamp`, `request_id`, `device_id`, `status_code`, and `duration_ms`. `request_id` identifies one HTTP request across middleware, route and service events; `device_id` identifies the NetPulse record involved in the operation.
+
+INFO records describe successful device workflows and request completion. WARNING records describe handled duplicate or missing-device errors. Unexpected exceptions are logged at ERROR with a stack trace while the caller receives a generic 500 response. Do not log request bodies, credentials, personal data, or raw exception messages. A final processor masks the exact fields `password`, `token`, `api_key`, `authorization`, and `secret` as a backstop; it does not recursively inspect nested objects, so avoid logging them.
+
+The existing probe remains async, while its SQLAlchemy lookup is synchronous and runs on the event loop. This is a small-lab trade-off; a production service should move database access to a synchronous route/thread pool or use an async driver.
+
+Day 4 request traces, test results, and screenshots are in [Day 4 evidence](docs/day4-evidence.md).
+
 Run the sequential-versus-concurrent I/O wait demonstration from the project root:
 
 ```bash

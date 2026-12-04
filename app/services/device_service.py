@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import structlog
+
 from app.events import create_offline_alert
+from app.logging_config import safe_device_id
 from app.models import (
     AlertResponse,
     DeviceCreate,
@@ -9,6 +12,8 @@ from app.models import (
     StatusUpdate,
 )
 from app.repositories.contracts import DeviceRepository
+
+logger = structlog.get_logger(__name__)
 
 
 class DeviceAlreadyExistsError(Exception):
@@ -26,7 +31,9 @@ class DeviceService:
     def register(self, payload: DeviceCreate) -> DeviceResponse:
         if self._repository.get_device(payload.device_id) is not None:
             raise DeviceAlreadyExistsError(payload.device_id)
-        return self._repository.add_device(payload)
+        device = self._repository.add_device(payload)
+        logger.info("device_registered", device_id=safe_device_id(device.device_id))
+        return device
 
     def list(self) -> list[DeviceResponse]:
         return self._repository.list_devices()
@@ -64,6 +71,12 @@ class DeviceService:
 
         if current.status == "online" and updated.status == "offline":
             create_offline_alert(self._repository, device_id)
+        logger.info(
+            "device_status_changed",
+            device_id=safe_device_id(device_id),
+            previous_status=current.status,
+            status=updated.status,
+        )
         return updated
 
     def list_alerts(self) -> list[AlertResponse]:
